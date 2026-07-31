@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MapPipe | Disenador de Pipelines</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@3.6.0/dist/maplibre-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@3.6.0/dist/maplibre-gl.css" rel="stylesheet" />
+<style>
+:root {
+  --bg: #0f172a; --panel: #1e293b; --accent: #3b82f6; --accent2: #10b981;
+  --text: #e2e8f0; --text-dim: #94a3b8; --border: #334155;
+  --reader: #3b82f6; --transform: #f59e0b; --writer: #10b981;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); overflow:hidden; }
+
+#loginOverlay { position:fixed; inset:0; background:rgba(15,23,42,0.95); z-index:9999; display:flex; align-items:center; justify-content:center; }
+.login-box { background:var(--panel); padding:2.5rem; border-radius:16px; width:380px; border:1px solid var(--border); box-shadow:0 25px 50px rgba(0,0,0,0.5); }
+.login-box h1 { font-size:1.5rem; margin-bottom:0.5rem; display:flex; align-items:center; gap:10px; }
+.login-box .subtitle { color:var(--text-dim); font-size:0.875rem; margin-bottom:1.5rem; }
+.login-box input { width:100%; padding:0.75rem 1rem; margin-bottom:0.75rem; background:#0f172a; border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:0.9rem; }
+.login-box input:focus { outline:none; border-color:var(--accent); }
+.login-box button { width:100%; padding:0.875rem; background:var(--accent); border:none; border-radius:8px; color:white; font-weight:600; cursor:pointer; transition:0.2s; }
+.login-box button:hover { background:#2563eb; }
+.login-box .hint { margin-top:1rem; padding:0.75rem; background:rgba(59,130,246,0.1); border-radius:8px; font-size:0.8rem; color:var(--accent); text-align:center; }
+
+.app { display:none; height:100vh; flex-direction:column; }
+.header { height:56px; background:var(--panel); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 1.25rem; gap:1rem; }
+.header .logo { font-weight:700; font-size:1.1rem; display:flex; align-items:center; gap:8px; color:var(--accent); }
+.header .spacer { flex:1; }
+.header button { padding:0.5rem 1rem; background:transparent; border:1px solid var(--border); color:var(--text); border-radius:6px; cursor:pointer; font-size:0.8rem; transition:0.2s; }
+.header button:hover { background:var(--border); }
+.header button.primary { background:var(--accent); border-color:var(--accent); }
+.header button.primary:hover { background:#2563eb; }
+
+.main { flex:1; display:flex; overflow:hidden; }
+
+.sidebar { width:260px; background:var(--panel); border-right:1px solid var(--border); display:flex; flex-direction:column; }
+.sidebar-section { padding:1rem; border-bottom:1px solid var(--border); }
+.sidebar-section h3 { font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-dim); margin-bottom:0.75rem; }
+.tool-item { display:flex; align-items:center; gap:10px; padding:0.6rem 0.75rem; margin-bottom:0.4rem; border-radius:8px; cursor:grab; font-size:0.85rem; transition:0.15s; border:1px solid transparent; }
+.tool-item:hover { background:rgba(255,255,255,0.05); border-color:var(--border); }
+.tool-item i { width:20px; text-align:center; }
+.tool-item.reader { color:var(--reader); }
+.tool-item.transform { color:var(--transform); }
+.tool-item.writer { color:var(--writer); }
+
+.pipeline-list { flex:1; overflow-y:auto; }
+.pipeline-item { padding:0.75rem 1rem; border-bottom:1px solid var(--border); cursor:pointer; transition:0.15s; }
+.pipeline-item:hover { background:rgba(255,255,255,0.03); }
+.pipeline-item.active { background:rgba(59,130,246,0.1); border-left:3px solid var(--accent); }
+.pipeline-item .p-name { font-size:0.85rem; font-weight:500; }
+.pipeline-item .p-meta { font-size:0.75rem; color:var(--text-dim); margin-top:2px; }
+
+.canvas-area { flex:1; position:relative; background:#0b1120; overflow:hidden; }
+#pipelineCanvas { width:100%; height:100%; cursor:default; }
+.canvas-overlay { position:absolute; top:1rem; right:1rem; display:flex; gap:0.5rem; }
+.canvas-overlay button { width:36px; height:36px; background:var(--panel); border:1px solid var(--border); color:var(--text); border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+
+.props-panel { width:340px; background:var(--panel); border-left:1px solid var(--border); display:flex; flex-direction:column; }
+.props-header { padding:1rem; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+.props-header h3 { font-size:0.9rem; }
+.props-body { padding:1rem; flex:1; overflow-y:auto; }
+.prop-group { margin-bottom:1.25rem; }
+.prop-group label { display:block; font-size:0.75rem; color:var(--text-dim); margin-bottom:0.4rem; text-transform:uppercase; letter-spacing:0.03em; }
+.prop-group input, .prop-group select, .prop-group textarea { width:100%; padding:0.6rem; background:#0f172a; border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:0.85rem; }
+.prop-group textarea { min-height:80px; resize:vertical; }
+
+.file-picker { display:flex; gap:0.5rem; }
+.file-picker input[type="text"] { flex:1; }
+.file-picker button { padding:0.6rem 0.8rem; background:var(--accent); border:none; border-radius:6px; color:white; cursor:pointer; font-size:0.8rem; white-space:nowrap; }
+.file-picker button:hover { background:#2563eb; }
+
+.schema-section { margin-top:1rem; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+.schema-header { background:rgba(59,130,246,0.1); padding:0.6rem 0.8rem; font-size:0.8rem; font-weight:600; color:var(--accent); display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none; }
+.schema-header i { transition:0.2s; }
+.schema-header.collapsed i.fa-chevron-down { transform:rotate(-90deg); }
+.schema-list { max-height:200px; overflow-y:auto; }
+.schema-list.collapsed { display:none; }
+.schema-field { padding:0.5rem 0.8rem; font-size:0.8rem; border-bottom:1px solid rgba(255,255,255,0.03); display:flex; align-items:center; gap:8px; }
+.schema-field:last-child { border-bottom:none; }
+.schema-field i { color:var(--text-dim); font-size:0.7rem; }
+.schema-field .field-type { margin-left:auto; font-size:0.7rem; color:var(--text-dim); background:rgba(255,255,255,0.05); padding:0.1rem 0.4rem; border-radius:4px; }
+.schema-empty { padding:0.8rem; font-size:0.8rem; color:var(--text-dim); text-align:center; }
+
+.output-ports { margin-top:1rem; }
+.output-ports h4 { font-size:0.75rem; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.03em; margin-bottom:0.5rem; }
+.port-item { display:flex; align-items:center; gap:10px; padding:0.5rem 0.6rem; background:rgba(255,255,255,0.02); border:1px solid var(--border); border-radius:6px; margin-bottom:0.4rem; font-size:0.8rem; }
+.port-item .port-dot { width:10px; height:10px; border-radius:50%; background:var(--accent2); flex-shrink:0; }
+.port-item .port-name { flex:1; color:var(--text); }
+
+.data-preview { margin-top:1rem; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+.data-preview-header { background:rgba(16,185,129,0.1); padding:0.6rem 0.8rem; font-size:0.8rem; font-weight:600; color:var(--accent2); display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none; }
+.data-preview-header i { transition:0.2s; }
+.data-preview-header.collapsed i.fa-chevron-down { transform:rotate(-90deg); }
+.data-preview-body { max-height:250px; overflow:auto; }
+.data-preview-body.collapsed { display:none; }
+.data-table { width:100%; border-collapse:collapse; font-size:0.75rem; }
+.data-table th { background:rgba(255,255,255,0.03); padding:0.4rem 0.6rem; text-align:left; color:var(--text-dim); font-weight:500; border-bottom:1px solid var(--border); white-space:nowrap; }
+.data-table td { padding:0.4rem 0.6rem; border-bottom:1px solid rgba(255,255,255,0.03); color:var(--text); white-space:nowrap; }
+.data-table tr:hover td { background:rgba(255,255,255,0.02); }
+
+.renamer-section { margin-top:1rem; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+.renamer-header { background:rgba(245,158,11,0.1); padding:0.6rem 0.8rem; font-size:0.8rem; font-weight:600; color:var(--transform); display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none; }
+.renamer-header i { transition:0.2s; }
+.renamer-header.collapsed i.fa-chevron-down { transform:rotate(-90deg); }
+.renamer-body { padding:0.5rem; }
+.renamer-body.collapsed { display:none; }
+.renamer-row { display:flex; align-items:center; gap:8px; padding:0.4rem 0.3rem; font-size:0.8rem; }
+.renamer-row .src-field { flex:1; color:var(--text-dim); font-size:0.75rem; background:rgba(255,255,255,0.03); padding:0.4rem 0.6rem; border-radius:4px; border:1px solid var(--border); }
+.renamer-row .arrow { color:var(--transform); font-size:0.7rem; }
+.renamer-row input { flex:1; padding:0.4rem 0.6rem; background:#0f172a; border:1px solid var(--border); border-radius:4px; color:var(--text); font-size:0.75rem; }
+.renamer-empty { padding:0.8rem; font-size:0.8rem; color:var(--text-dim); text-align:center; }
+
+.context-menu { position:fixed; background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:0.5rem 0; min-width:180px; box-shadow:0 10px 40px rgba(0,0,0,0.5); z-index:9996; display:none; }
+.context-menu.open { display:block; }
+.context-menu-item { padding:0.6rem 1rem; cursor:pointer; font-size:0.85rem; display:flex; align-items:center; gap:8px; transition:0.15s; }
+.context-menu-item:hover { background:rgba(255,255,255,0.05); }
+.context-menu-item.delete { color:#ef4444; }
+.context-menu-item.delete:hover { background:rgba(239,68,68,0.1); }
+.context-menu-divider { height:1px; background:var(--border); margin:0.4rem 0; }
+
+.map-panel { position:absolute; bottom:1rem; right:1rem; width:400px; height:280px; background:var(--panel); border:1px solid var(--border); border-radius:12px; overflow:hidden; display:none; box-shadow:0 10px 40px rgba(0,0,0,0.5); }
+.map-panel.open { display:block; }
+.map-header { padding:0.5rem 0.75rem; background:rgba(0,0,0,0.3); display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; }
+#mapContainer { width:100%; height:calc(100% - 32px); }
+
+.status-bar { height:28px; background:var(--panel); border-top:1px solid var(--border); display:flex; align-items:center; padding:0 1rem; font-size:0.75rem; color:var(--text-dim); gap:1rem; }
+.status-bar .status-dot { width:6px; height:6px; border-radius:50%; background:var(--accent2); }
+
+.toast { position:fixed; bottom:2rem; left:50%; transform:translateX(-50%) translateY(100px); background:var(--panel); border:1px solid var(--border); padding:0.875rem 1.5rem; border-radius:10px; font-size:0.85rem; opacity:0; transition:0.3s; z-index:9998; }
+.toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:9997; display:none; align-items:center; justify-content:center; }
+.modal-overlay.open { display:flex; }
+.modal-box { background:var(--panel); width:600px; max-height:70vh; border-radius:16px; border:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; }
+.modal-header { padding:1.25rem; border-bottom:1px solid var(--border); }
+.modal-body { padding:1.25rem; flex:1; overflow-y:auto; font-family:monospace; font-size:0.85rem; line-height:1.6; }
+.modal-footer { padding:1rem 1.25rem; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:0.5rem; }
+.log-line { margin-bottom:0.25rem; }
+.log-line.ok { color:var(--accent2); }
+.log-line.info { color:var(--accent); }
+.log-line.warn { color:var(--transform); }
+</style>
+</head>
+<body>
+
+<div id="loginOverlay">
+  <div class="login-box">
+    <h1><i class="fas fa-project-diagram"></i> MapPipe</h1>
+    <p class="subtitle">Plataforma de transformacion de datos espaciales</p>
+    <input type="email" id="loginEmail" placeholder="Email" value="demo@demo.com">
+    <input type="password" id="loginPass" placeholder="Contrasena" value="demo123">
+    <button onclick="doLogin()"><i class="fas fa-sign-in-alt"></i> Ingresar</button>
+    <div class="hint">
+      <i class="fas fa-info-circle"></i> Usuario demo: <strong>demo@demo.com</strong> / <strong>demo123</strong>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <div class="header">
+    <div class="logo"><i class="fas fa-project-diagram"></i> MapPipe</div>
+    <button onclick="newPipeline()"><i class="fas fa-plus"></i> Nuevo</button>
+    <button onclick="savePipeline()"><i class="fas fa-save"></i> Guardar</button>
+    <button class="primary" onclick="runPipeline()"><i class="fas fa-play"></i> Ejecutar</button>
+    <div class="spacer"></div>
+    <button onclick="toggleMap()"><i class="fas fa-map"></i> Mapa</button>
+    <button onclick="logout()"><i class="fas fa-sign-out-alt"></i> Salir</button>
+  </div>
+
+  <div class="main">
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <h3>Componentes</h3>
+        <div class="tool-item reader" draggable="true" ondragstart="dragStart(event,'reader','PostGIS')">
+          <i class="fas fa-database"></i> PostGIS Reader
+        </div>
+        <div class="tool-item reader" draggable="true" ondragstart="dragStart(event,'reader','CSV')">
+          <i class="fas fa-file-csv"></i> CSV Reader
+        </div>
+        <div class="tool-item reader" draggable="true" ondragstart="dragStart(event,'reader','GeoJSON')">
+          <i class="fas fa-file-code"></i> GeoJSON Reader
+        </div>
+        <div class="tool-item transform" draggable="true" ondragstart="dragStart(event,'transform','Buffer')">
+          <i class="fas fa-cogs"></i> Buffer
+        </div>
+        <div class="tool-item transform" draggable="true" ondragstart="dragStart(event,'transform','Reproject')">
+          <i class="fas fa-vector-square"></i> Reproject
+        </div>
+        <div class="tool-item transform" draggable="true" ondragstart="dragStart(event,'transform','Filter')">
+          <i class="fas fa-filter"></i> Filter
+        </div>
+        <div class="tool-item transform" draggable="true" ondragstart="dragStart(event,'transform','Renamer')">
+          <i class="fas fa-i-cursor"></i> Renamer
+        </div>
+        <div class="tool-item writer" draggable="true" ondragstart="dragStart(event,'writer','GeoJSON')">
+          <i class="fas fa-file-export"></i> GeoJSON Writer
+        </div>
+        <div class="tool-item writer" draggable="true" ondragstart="dragStart(event,'writer','CSV')">
+          <i class="fas fa-file-csv"></i> CSV Writer
+        </div>
+        <div class="tool-item writer" draggable="true" ondragstart="dragStart(event,'writer','PostGIS')">
+          <i class="fas fa-database"></i> PostGIS Writer
+        </div>
+      </div>
+      <div class="sidebar-section pipeline-list" id="pipelineList">
+        <h3>Pipelines</h3>
+      </div>
+    </div>
+
+    <div class="canvas-area" id="canvasArea">
+      <canvas id="pipelineCanvas"></canvas>
+      <div class="canvas-overlay">
+        <button onclick="zoomIn()" title="Zoom+"><i class="fas fa-plus"></i></button>
+        <button onclick="zoomOut()" title="Zoom-"><i class="fas fa-minus"></i></button>
+        <button onclick="fitView()" title="Ajustar"><i class="fas fa-compress-arrows-alt"></i></button>
+      </div>
+
+      <div class="map-panel" id="mapPanel">
+        <div class="map-header">
+          <span><i class="fas fa-map-marked-alt"></i> Preview Cartografico</span>
+          <i class="fas fa-times" style="cursor:pointer" onclick="toggleMap()"></i>
+        </div>
+        <div id="mapContainer"></div>
+      </div>
+    </div>
+
+    <div class="props-panel" id="propsPanel">
+      <div class="props-header">
+        <h3><i class="fas fa-sliders-h"></i> Propiedades</h3>
+      </div>
+      <div class="props-body" id="propsBody">
+        <p style="color:var(--text-dim);font-size:0.85rem;text-align:center;margin-top:2rem;">
+          <i class="fas fa-mouse-pointer" style="font-size:2rem;display:block;margin-bottom:1rem;opacity:0.3;"></i>
+          Selecciona un nodo para editar sus propiedades<br>
+          <span style="font-size:0.75rem;opacity:0.6;">Arrastra componentes desde la barra lateral</span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-dot"></div>
+    <span id="statusText">Listo</span>
+    <span style="margin-left:auto" id="coords">x: 0, y: 0</span>
+  </div>
+</div>
+
+<div class="context-menu" id="contextMenu">
+  <div class="context-menu-item" onclick="ctxConnect()"><i class="fas fa-link" style="color:var(--accent)"></i> Conectar a...</div>
+  <div class="context-menu-item" onclick="ctxDisconnect()"><i class="fas fa-unlink" style="color:var(--transform)"></i> Desconectar</div>
+  <div class="context-menu-divider"></div>
+  <div class="context-menu-item delete" onclick="ctxDelete()"><i class="fas fa-trash"></i> Eliminar nodo</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="execModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3><i class="fas fa-terminal"></i> Ejecucion de Pipeline</h3>
+    </div>
+    <div class="modal-body" id="execLogs"></div>
+    <div class="modal-footer">
+      <button onclick="closeModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let token = localStorage.getItem('mp_token');
+let currentPipeline = null;
+let nodes = [];
+let edges = [];
+let selectedNode = null;
+let canvas, ctx;
+let offset = {x:0, y:0};
+let scale = 1;
+let isDragging = false;
+let dragNode = null;
+let dragOffset = {x:0,y:0};
+let mapInstance = null;
+let connectMode = false;
+let connectSource = null;
+let contextTarget = null;
+
+const API = '';
+
+window.onload = function() {
+  canvas = document.getElementById('pipelineCanvas');
+  if(!canvas) { console.error('ERROR: canvas no encontrado'); return; }
+  ctx = canvas.getContext('2d');
+
+  window.addEventListener('resize', resizeCanvas);
+  canvas.addEventListener('mousedown', onMouseDown);
+  canvas.addEventListener('mousemove', onMouseMove);
+  canvas.addEventListener('mouseup', onMouseUp);
+  canvas.addEventListener('contextmenu', onContextMenu);
+  canvas.addEventListener('wheel', onWheel);
+
+  canvas.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  });
+  canvas.addEventListener('drop', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const type = e.dataTransfer.getData('type');
+    const subtype = e.dataTransfer.getData('subtype') || '';
+    if(!type) { console.warn('Drop sin tipo'); return; }
+
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left - offset.x) / scale;
+    const y = (e.clientY - rect.top - offset.y) / scale;
+
+    const labels = {reader:'Reader', transform:'Transform', writer:'Writer'};
+    const count = nodes.filter(n=>n.type===type).length + 1;
+
+    const node = {
+      id: 'node_'+Date.now(),
+      type: type,
+      subtype: subtype,
+      label: subtype + ' ' + labels[type] + ' ' + count,
+      x: x, y: y,
+      params: {},
+      schema: [],
+      outputPorts: [],
+      previewData: [],
+      mappings: {}
+    };
+    nodes.push(node);
+    draw();
+    selectNode(node);
+    toast(subtype + ' agregado');
+  });
+
+  document.addEventListener('click', hideContextMenu);
+  document.addEventListener('keydown', function(e) {
+    if(e.key === 'Escape' && connectMode) {
+      connectMode = false; connectSource = null; draw();
+      toast('Conexion cancelada');
+    }
+  });
+
+  resizeCanvas();
+  if(token) { showApp(); }
+  loadPipelines();
+};
+
+function resizeCanvas() {
+  if(!canvas) return;
+  const area = document.getElementById('canvasArea');
+  canvas.width = area.clientWidth;
+  canvas.height = area.clientHeight;
+  draw();
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value;
+  const pass = document.getElementById('loginPass').value;
+  try {
+    const r = await fetch(API+'/api/auth/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({email, password:pass})
+    });
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.detail || 'Error');
+    token = data.access_token;
+    localStorage.setItem('mp_token', token);
+    showApp();
+    toast('Bienvenido, '+data.user.name);
+  } catch(e) { toast('Error: '+e.message, 'error'); }
+}
+
+function showApp() {
+  document.getElementById('loginOverlay').style.display='none';
+  document.getElementById('app').style.display='flex';
+  if(canvas) resizeCanvas();
+  loadPipelines();
+}
+
+function logout() {
+  localStorage.removeItem('mp_token');
+  location.reload();
+}
+
+async function loadPipelines() {
+  try {
+    const r = await fetch(API+'/api/pipelines', {headers:{'Authorization':'Bearer '+token}});
+    const data = await r.json();
+    const list = document.getElementById('pipelineList');
+    let html = '<h3>Pipelines</h3>';
+    data.forEach(p => {
+      html += '<div class="pipeline-item '+(currentPipeline===p.id?'active':'')+'" onclick="openPipeline(\''+p.id+'\')">'+
+        '<div class="p-name"><i class="fas fa-project-diagram" style="color:var(--accent);margin-right:6px;"></i>'+p.name+'</div>'+
+        '<div class="p-meta">'+p.status+' &bull; '+new Date(p.created_at).toLocaleDateString()+'</div></div>';
+    });
+    list.innerHTML = html;
+  } catch(e) { console.error(e); }
+}
+
+async function openPipeline(id) {
+  try {
+    const r = await fetch(API+'/api/pipelines/'+id, {headers:{'Authorization':'Bearer '+token}});
+    const data = await r.json();
+    currentPipeline = id;
+    nodes = data.config.nodes || [];
+    edges = data.config.edges || [];
+    draw();
+    loadPipelines();
+    toast('Pipeline cargado: '+data.name);
+  } catch(e) { toast('Error cargando pipeline', 'error'); }
+}
+
+function newPipeline() {
+  currentPipeline = null;
+  nodes = []; edges = [];
+  selectedNode = null;
+  draw();
+  showEmptyProps();
+  toast('Nuevo pipeline creado');
+}
+
+function showEmptyProps() {
+  document.getElementById('propsBody').innerHTML =
+    '<p style="color:var(--text-dim);font-size:0.85rem;text-align:center;margin-top:2rem;">'+
+    '<i class="fas fa-mouse-pointer" style="font-size:2rem;display:block;margin-bottom:1rem;opacity:0.3;"></i>'+
+    'Selecciona un nodo para editar sus propiedades<br>'+
+    '<span style="font-size:0.75rem;opacity:0.6;">Arrastra componentes desde la barra lateral</span></p>';
+}
+
+async function savePipeline() {
+  if(!nodes.length) { toast('Pipeline vacio'); return; }
+  const name = prompt('Nombre del pipeline:', currentPipeline ? getPipelineName() : 'Nuevo Pipeline');
+  if(!name) return;
+  try {
+    const r = await fetch(API+'/api/pipelines', {
+      method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+      body: JSON.stringify({name, description:'', config:{nodes,edges}})
+    });
+    const data = await r.json();
+    currentPipeline = data.id;
+    toast('Pipeline guardado');
+    loadPipelines();
+  } catch(e) { toast('Error guardando', 'error'); }
+}
+
+function getPipelineName() {
+  const items = document.querySelectorAll('.pipeline-item.active');
+  if(items.length > 0) {
+    const nameEl = items[0].querySelector('.p-name');
+    if(nameEl) return nameEl.textContent.trim();
+  }
+  return 'Nuevo Pipeline';
+}
+
+function dragStart(e, type, subtype) {
+  e.dataTransfer.setData('type', type);
+  e.dataTransfer.setData('subtype', subtype);
+}
+
+function draw() {
+  if(!ctx) return;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save();
+  ctx.translate(offset.x, offset.y);
+  ctx.scale(scale, scale);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 1;
+  for(let i=-2000;i<4000;i+=40){ ctx.beginPath(); ctx.moveTo(i,-2000); ctx.lineTo(i,4000); ctx.stroke(); }
+  for(let i=-2000;i<4000;i+=40){ ctx.beginPath(); ctx.moveTo(-2000,i); ctx.lineTo(4000,i); ctx.stroke(); }
+
+  edges.forEach((edge, idx) => {
+    const from = nodes.find(n=>n.id===edge.from);
+    const to = nodes.find(n=>n.id===edge.to);
+    if(from && to) {
+      ctx.strokeStyle = connectMode && connectSource && connectSource.id===from.id ? '#3b82f6' : '#64748b';
+      ctx.lineWidth = connectMode && connectSource && connectSource.id===from.id ? 3 : 2;
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y+30);
+      ctx.lineTo(to.x, to.y-30);
+      ctx.stroke();
+
+      const angle = Math.atan2(to.y-30 - (from.y+30), to.x - from.x);
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.moveTo(to.x, to.y-30);
+      ctx.lineTo(to.x-10*Math.cos(angle-0.5), to.y-30-10*Math.sin(angle-0.5));
+      ctx.lineTo(to.x-10*Math.cos(angle+0.5), to.y-30-10*Math.sin(angle+0.5));
+      ctx.fill();
+
+      if(edge._hover) {
+        const mx = (from.x + to.x) / 2;
+        const my = (from.y + to.y) / 2;
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(mx, my, 8, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 10px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('x', mx, my+3);
+      }
+    }
+  });
+
+  nodes.forEach(node => {
+    const isSel = selectedNode && selectedNode.id===node.id;
+    const isConnectTarget = connectMode && connectSource && connectSource.id!==node.id;
+    const colors = {reader:'#3b82f6', transform:'#f59e0b', writer:'#10b981'};
+    const color = colors[node.type] || '#64748b';
+
+    ctx.shadowColor = isConnectTarget ? '#10b981' : (isSel ? color : color);
+    ctx.shadowBlur = isConnectTarget ? 25 : (isSel ? 20 : 10);
+
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = isConnectTarget ? '#10b981' : (isSel ? color : '#334155');
+    ctx.lineWidth = isSel ? 2.5 : 1;
+    roundRect(ctx, node.x-80, node.y-35, 160, 70, 12);
+    ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = color;
+    ctx.font = 'bold 9px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(node.subtype.toUpperCase(), node.x, node.y-22);
+
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(node.x-55, node.y+5, 14, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px "Font Awesome 6 Free"';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const iconMap = {'PostGIS':'\uf1c0','CSV':'\uf6dd','GeoJSON':'\uf1c9','Buffer':'\uf085','Reproject':'\uf0ac','Filter':'\uf0b0','Renamer':'\uf246'};
+    ctx.fillText(iconMap[node.subtype]||'\uf111', node.x-55, node.y+6);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '500 12px Inter, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(node.label, node.x-35, node.y+9);
+
+    ctx.fillStyle = isConnectTarget ? '#10b981' : color;
+    ctx.beginPath(); ctx.arc(node.x, node.y-35, 6, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(node.x, node.y-35, 6, 0, Math.PI*2); ctx.stroke();
+
+    ctx.fillStyle = connectMode && isSel ? '#3b82f6' : color;
+    ctx.beginPath(); ctx.arc(node.x, node.y+35, 6, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(node.x, node.y+35, 6, 0, Math.PI*2); ctx.stroke();
+  });
+
+  if(connectMode && connectSource) {
+    ctx.fillStyle = '#3b82f6';
+    ctx.font = 'bold 13px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Modo Conexion: haz clic en el nodo destino', 0, -offset.y/scale + 30);
+    ctx.fillText('(ESC para cancelar)', 0, -offset.y/scale + 50);
+  }
+
+  ctx.restore();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y); ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r); ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h); ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r); ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+function onMouseDown(e) {
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left - offset.x) / scale;
+  const my = (e.clientY - rect.top - offset.y) / scale;
+
+  let edgeClicked = false;
+  edges.forEach((edge, idx) => {
+    const from = nodes.find(n=>n.id===edge.from);
+    const to = nodes.find(n=>n.id===edge.to);
+    if(from && to) {
+      const midX = (from.x + to.x)/2;
+      const midY = (from.y + to.y)/2;
+      if(Math.abs(mx-midX)<15 && Math.abs(my-midY)<15) {
+        edges.splice(idx, 1);
+        edgeClicked = true;
+        toast('Conexion eliminada');
+        draw();
+        return;
+      }
+    }
+  });
+  if(edgeClicked) return;
+
+  const clicked = nodes.find(n => Math.abs(n.x-mx)<80 && Math.abs(n.y-my)<35);
+
+  if(connectMode && connectSource) {
+    if(clicked && clicked.id !== connectSource.id) {
+      const exists = edges.some(e => e.from===connectSource.id && e.to===clicked.id);
+      if(!exists) {
+        edges.push({from:connectSource.id, to:clicked.id});
+        toast('Conectado: '+connectSource.subtype+' -> '+clicked.subtype);
+      } else { toast('Conexion ya existe'); }
+    }
+    connectMode = false; connectSource = null;
+    draw();
+    return;
+  }
+
+  if(clicked) {
+    if(e.shiftKey) {
+      connectMode = true; connectSource = clicked;
+      selectNode(clicked);
+      toast('Modo conexion activado');
+      draw();
+    } else if(e.button === 0) {
+      isDragging = true;
+      dragNode = clicked;
+      dragOffset = {x: mx-clicked.x, y: my-clicked.y};
+      selectNode(clicked);
+    }
+  } else {
+    selectedNode = null;
+    showEmptyProps();
+    draw();
+  }
+}
+
+function onMouseMove(e) {
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left - offset.x) / scale;
+  const my = (e.clientY - rect.top - offset.y) / scale;
+  document.getElementById('coords').textContent = 'x: '+Math.round(mx)+', y: '+Math.round(my);
+
+  let hovered = false;
+  edges.forEach(edge => {
+    const from = nodes.find(n=>n.id===edge.from);
+    const to = nodes.find(n=>n.id===edge.to);
+    if(from && to) {
+      const midX = (from.x + to.x)/2;
+      const midY = (from.y + to.y)/2;
+      edge._hover = Math.abs(mx-midX)<15 && Math.abs(my-midY)<15;
+      if(edge._hover) hovered = true;
+    }
+  });
+  canvas.style.cursor = hovered ? 'pointer' : (connectMode ? 'crosshair' : 'default');
+
+  if(isDragging && dragNode) {
+    dragNode.x = mx - dragOffset.x;
+    dragNode.y = my - dragOffset.y;
+    draw();
+  }
+}
+
+function onMouseUp() { isDragging = false; dragNode = null; }
+
+function onWheel(e) {
+  e.preventDefault();
+  const delta = e.deltaY > 0 ? 0.9 : 1.1;
+  scale = Math.max(0.3, Math.min(3, scale * delta));
+  draw();
+}
+
+function zoomIn() { scale = Math.min(3, scale*1.2); draw(); }
+function zoomOut() { scale = Math.max(0.3, scale/1.2); draw(); }
+function fitView() { scale=1; offset={x:0,y:0}; draw(); }
+
+function onContextMenu(e) {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left - offset.x) / scale;
+  const my = (e.clientY - rect.top - offset.y) / scale;
+
+  const clicked = nodes.find(n => Math.abs(n.x-mx)<80 && Math.abs(n.y-my)<35);
+  if(clicked) {
+    contextTarget = clicked;
+    const menu = document.getElementById('contextMenu');
+    menu.style.left = e.clientX + 'px';
+    menu.style.top = e.clientY + 'px';
+    menu.classList.add('open');
+  }
+}
+
+function hideContextMenu() {
+  document.getElementById('contextMenu').classList.remove('open');
+}
+
+function ctxConnect() {
+  if(!contextTarget) return;
+  connectMode = true; connectSource = contextTarget;
+  selectNode(contextTarget);
+  toast('Modo conexion: selecciona destino (ESC para cancelar)');
+  draw();
+  hideContextMenu();
+}
+
+function ctxDisconnect() {
+  if(!contextTarget) return;
+  const before = edges.length;
+  edges = edges.filter(e => e.from!==contextTarget.id && e.to!==contextTarget.id);
+  if(edges.length < before) { toast('Conexiones eliminadas'); draw(); }
+  hideContextMenu();
+}
+
+function ctxDelete() {
+  if(!contextTarget) return;
+  edges = edges.filter(e => e.from!==contextTarget.id && e.to!==contextTarget.id);
+  nodes = nodes.filter(n => n.id!==contextTarget.id);
+  if(selectedNode && selectedNode.id===contextTarget.id) { selectedNode = null; showEmptyProps(); }
+  toast('Nodo eliminado');
+  draw();
+  hideContextMenu();
+}
+
+// ===================== SCHEMA & DATA =====================
+function discoverSchema(node, fileContent) {
+  if(!fileContent) return;
+  try {
+    if(node.subtype === 'GeoJSON') {
+      const geo = JSON.parse(fileContent);
+      if(geo.features && geo.features.length > 0) {
+        const props = geo.features[0].properties || {};
+        node.schema = Object.keys(props).map(k => ({name:k, type:typeof props[k]}));
+        node.outputPorts = ['<Schema>', '<Generic>', '<Initiator>'];
+        node.previewData = geo.features.slice(0, 5).map(f => f.properties);
+        if(geo.name) node.params.table = geo.name;
+      }
+    } else if(node.subtype === 'CSV') {
+      const lines = fileContent.split('\n').filter(l => l.trim());
+      if(lines.length > 0) {
+        const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+        node.schema = headers.map(h => ({name:h, type:'string'}));
+        node.outputPorts = ['<Schema>', '<Generic>'];
+        node.previewData = [];
+        for(let i = 1; i < Math.min(lines.length, 6); i++) {
+          const vals = lines[i].split(',').map(v => v.trim().replace(/^"|"$/g, ''));
+          const row = {};
+          headers.forEach((h, idx) => { row[h] = vals[idx] || ''; });
+          node.previewData.push(row);
+        }
+      }
+    }
+  } catch(err) {
+    console.warn('Error descubriendo schema:', err);
+  }
+}
+
+function getUpstreamSchema(node) {
+  const incoming = edges.filter(e => e.to === node.id);
+  if(incoming.length === 0) return [];
+  const upstream = nodes.find(n => n.id === incoming[0].from);
+  if(!upstream) return [];
+  if(upstream.subtype === 'Renamer' && upstream.schema) {
+    return upstream.schema.map(f => ({
+      name: upstream.mappings && upstream.mappings[f.name] ? upstream.mappings[f.name] : f.name,
+      type: f.type
+    }));
+  }
+  return upstream.schema || [];
+}
+
+function getUpstreamData(node) {
+  const incoming = edges.filter(e => e.to === node.id);
+  if(incoming.length === 0) return [];
+  const upstream = nodes.find(n => n.id === incoming[0].from);
+  if(!upstream) return [];
+  if(upstream.subtype === 'Renamer' && upstream.previewData && upstream.mappings) {
+    return upstream.previewData.map(row => {
+      const newRow = {};
+      Object.keys(row).forEach(k => {
+        const newKey = upstream.mappings[k] || k;
+        newRow[newKey] = row[k];
+      });
+      return newRow;
+    });
+  }
+  return upstream.previewData || [];
+}
+
+function renderSchema(node) {
+  if(!node.schema || node.schema.length === 0) {
+    return '<div class="schema-empty"><i class="fas fa-info-circle"></i> Selecciona un archivo para descubrir campos</div>';
+  }
+  let html = '';
+  node.schema.forEach(field => {
+    html += '<div class="schema-field"><i class="fas fa-columns"></i> '+field.name+'<span class="field-type">'+field.type+'</span></div>';
+  });
+  return html;
+}
+
+function renderOutputPorts(node) {
+  const ports = node.outputPorts && node.outputPorts.length > 0 ? node.outputPorts : ['<Generic>', '<Schema>'];
+  let html = '<div class="output-ports"><h4><i class="fas fa-sign-out-alt"></i> Puertos de Salida</h4>';
+  ports.forEach(port => {
+    html += '<div class="port-item"><span class="port-dot"></span><span class="port-name">'+port+'</span></div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+function renderDataPreview(node) {
+  if(!node.previewData || node.previewData.length === 0) return '';
+  const headers = Object.keys(node.previewData[0]);
+  let html = '<div class="data-preview">';
+  html += '<div class="data-preview-header" onclick="togglePreview(this)\"><i class="fas fa-chevron-down"></i> <i class="fas fa-table"></i> Preview de Datos ('+node.previewData.length+' filas)</div>';
+  html += '<div class="data-preview-body">';
+  html += '<table class="data-table"><thead><tr>';
+  headers.forEach(h => { html += '<th>'+h+'</th>'; });
+  html += '</tr></thead><tbody>';
+  node.previewData.forEach(row => {
+    html += '<tr>';
+    headers.forEach(h => { html += '<td>'+(row[h]!==undefined?row[h]:'')+'</td>'; });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div></div>';
+  return html;
+}
+
+function renderRenamer(node) {
+  const upstreamSchema = getUpstreamSchema(node);
+  if(upstreamSchema.length === 0) {
+    return '<div class="renamer-empty"><i class="fas fa-info-circle"></i> Conecta un Reader primero para ver los campos</div>';
+  }
+  let html = '<div class="renamer-section">';
+  html += '<div class="renamer-header" onclick="toggleRenamer(this)\"><i class="fas fa-chevron-down"></i> <i class="fas fa-i-cursor"></i> Mapeo de Campos</div>';
+  html += '<div class="renamer-body">';
+  upstreamSchema.forEach(field => {
+    const currentMap = node.mappings && node.mappings[field.name] ? node.mappings[field.name] : field.name;
+    html += '<div class="renamer-row">';
+    html += '<div class="src-field">'+field.name+'</div>';
+    html += '<div class="arrow"><i class="fas fa-arrow-right"></i></div>';
+    html += '<input type="text" value="'+currentMap+'" onchange="updateMapping(\''+node.id+'\',\''+field.name+'\',this.value)">';
+    html += '</div>';
+  });
+  html += '</div></div>';
+  return html;
+}
+
+function toggleRenamer(header) {
+  header.classList.toggle('collapsed');
+  const body = header.nextElementSibling;
+  body.classList.toggle('collapsed');
+}
+
+function updateMapping(nodeId, srcField, destField) {
+  const node = nodes.find(n => n.id === nodeId);
+  if(!node) return;
+  if(!node.mappings) node.mappings = {};
+  node.mappings[srcField] = destField;
+  const upstream = getUpstreamSchema(node);
+  node.schema = upstream.map(f => ({
+    name: node.mappings[f.name] || f.name,
+    type: f.type
+  }));
+  const upstreamData = getUpstreamData(node);
+  if(upstreamData.length > 0) {
+    node.previewData = upstreamData.map(row => {
+      const newRow = {};
+      Object.keys(row).forEach(k => {
+        const newKey = node.mappings[k] || k;
+        newRow[newKey] = row[k];
+      });
+      return newRow;
+    });
+  }
+  toast('Mapeo actualizado: '+srcField+' -> '+destField);
+}
+
+// ===================== PROPERTIES PANEL =====================
+function selectNode(node) {
+  selectedNode = node;
+  draw();
+
+  const colors = {reader:'#3b82f6', transform:'#f59e0b', writer:'#10b981'};
+  const params = node.params || {};
+
+  let html = '<div class="prop-group"><label>ID</label><input type="text" value="'+node.id+'" disabled></div>';
+  html += '<div class="prop-group"><label>Tipo</label><input type="text" value="'+(node.type.toUpperCase())+' - '+node.subtype+'" disabled style="color:'+colors[node.type]+'"></div>';
+  html += '<div class="prop-group"><label>Etiqueta</label><input type="text" value="'+node.label+'" onchange="updateNode(\'label\',this.value)"></div>';
+  html += '<div class="prop-group"><label>Posicion X</label><input type="number" value="'+Math.round(node.x)+'" onchange="updateNode(\'x\',parseFloat(this.value))"></div>';
+  html += '<div class="prop-group"><label>Posicion Y</label><input type="number" value="'+Math.round(node.y)+'" onchange="updateNode(\'y\',parseFloat(this.value))"></div>';
+
+  if(node.type === 'reader') {
+    const isFile = node.subtype === 'CSV' || node.subtype === 'GeoJSON';
+    if(isFile) {
+      html += '<div class="prop-group"><label>Archivo de entrada</label><div class="file-picker">';
+      html += '<input type="text" id="fpIn" value="'+(params.path||'')+'" placeholder="C:/datos/archivo.'+node.subtype.toLowerCase()+'" onchange="updateParam(\'path\',this.value)">';
+      html += '<button onclick="pickFileForReader(\''+node.id+'\')\"><i class="fas fa-folder-open"></i> Navegar</button>';
+      html += '</div></div>';
+    } else {
+      html += '<div class="prop-group"><label>Tabla / Capa</label><input type="text" value="'+(params.table||'')+'" placeholder="nombre_tabla" onchange="updateParam(\'table\',this.value)"></div>';
+    }
+    html += '<div class="prop-group"><label>Consulta SQL (opcional)</label><textarea onchange="updateParam(\'query\',this.value)" placeholder="SELECT * FROM tabla WHERE...">'+(params.query||'')+'</textarea></div>';
+
+    html += '<div class="schema-section">';
+    html += '<div class="schema-header" onclick="toggleSchema(this)\"><i class="fas fa-chevron-down"></i> <i class="fas fa-table"></i> Schema / Campos ('+(node.schema?node.schema.length:0)+')</div>';
+    html += '<div class="schema-list" id="schemaList">'+renderSchema(node)+'</div>';
+    html += '</div>';
+
+    html += renderOutputPorts(node);
+    html += renderDataPreview(node);
+  }
+
+  if(node.type === 'transform') {
+    if(node.subtype === 'Buffer') {
+      html += '<div class="prop-group"><label>Distancia (metros)</label><input type="number" value="'+(params.distance||50)+'" onchange="updateParam(\'distance\',this.value)"></div>';
+    }
+    if(node.subtype === 'Renamer') {
+      html += renderRenamer(node);
+      const upstreamSchema = getUpstreamSchema(node);
+      if(upstreamSchema.length > 0) {
+        node.schema = upstreamSchema.map(f => ({
+          name: node.mappings && node.mappings[f.name] ? node.mappings[f.name] : f.name,
+          type: f.type
+        }));
+        const upstreamData = getUpstreamData(node);
+        if(upstreamData.length > 0) node.previewData = upstreamData;
+        html += '<div class="schema-section">';
+        html += '<div class="schema-header" onclick="toggleSchema(this)\"><i class="fas fa-chevron-down"></i> <i class="fas fa-table"></i> Schema Resultante ('+node.schema.length+')</div>';
+        html += '<div class="schema-list">'+renderSchema(node)+'</div>';
+        html += '</div>';
+        html += renderDataPreview(node);
+      }
+    }
+    html += '<div class="prop-group"><label>CRS Destino</label><input type="text" value="'+(params.target_crs||'EPSG:4326')+'" placeholder="EPSG:4326" onchange="updateParam(\'target_crs\',this.value)"></div>';
+  }
+
+  if(node.type === 'writer') {
+    html += '<div class="prop-group"><label>Archivo / Destino de salida</label>';
+    html += '<input type="text" id="fpOut" value="'+(params.path||'')+'" placeholder="C:/salida/resultado.geojson" onchange="updateParam(\'path\',this.value)">';
+    html += '<p style="font-size:0.7rem;color:var(--text-dim);margin-top:4px;"><i class="fas fa-info-circle"></i> El backend escribira el archivo en esta ruta al ejecutar.</p>';
+    html += '</div>';
+    html += '<div class="prop-group"><label>Formato</label><select onchange="updateParam(\'format\',this.value)">';
+    html += '<option '+(params.format==='geojson'?'selected':'')+' value="geojson">GeoJSON</option>';
+    html += '<option '+(params.format==='csv'?'selected':'')+' value="csv">CSV</option>';
+    html += '<option '+(params.format==='shp'?'selected':'')+' value="shp">Shapefile</option>';
+    html += '</select></div>';
+  }
+
+  html += '<div class="prop-group" style="margin-top:2rem;"><button onclick="deleteSelectedNode()" style="width:100%;padding:0.6rem;background:#ef4444;border:none;border-radius:6px;color:white;cursor:pointer;"><i class="fas fa-trash"></i> Eliminar Nodo</button></div>';
+
+  document.getElementById('propsBody').innerHTML = html;
+}
+
+function pickFileForReader(nodeId) {
+  const node = nodes.find(n => n.id === nodeId);
+  if(!node) return;
+
+  const input = document.createElement('input');
+  input.type = 'file';
+  const acceptMap = {'CSV':'.csv','GeoJSON':'.geojson,.json'};
+  input.accept = acceptMap[node.subtype] || '';
+
+  input.onchange = function() {
+    if(this.files && this.files.length > 0) {
+      const file = this.files[0];
+      const path = file.path || file.name;
+
+      node.params.path = path;
+      const fpIn = document.getElementById('fpIn');
+      if(fpIn) fpIn.value = path;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        discoverSchema(node, e.target.result);
+        selectNode(node);
+        toast('Schema descubierto: '+node.schema.length+' campos, '+node.previewData.length+' filas');
+      };
+      reader.onerror = function() {
+        toast('Error leyendo archivo', 'error');
+      };
+      reader.readAsText(file);
+    }
+  };
+  input.click();
+}
+
+function toggleSchema(header) {
+  header.classList.toggle('collapsed');
+  const list = header.nextElementSibling;
+  list.classList.toggle('collapsed');
+}
+
+function togglePreview(header) {
+  header.classList.toggle('collapsed');
+  const body = header.nextElementSibling;
+  body.classList.toggle('collapsed');
+}
+
+function updateNode(key, val) { if(selectedNode) { selectedNode[key]=val; draw(); } }
+function updateParam(key, val) { if(selectedNode) { selectedNode.params[key]=val; } }
+function deleteSelectedNode() {
+  if(!selectedNode) return;
+  edges = edges.filter(e => e.from!==selectedNode.id && e.to!==selectedNode.id);
+  nodes = nodes.filter(n => n.id!==selectedNode.id);
+  selectedNode = null;
+  showEmptyProps();
+  draw();
+  toast('Nodo eliminado');
+}
+
+// ===================== EXECUTION =====================
+async function runPipeline() {
+  if(!currentPipeline) {
+    if(!nodes.length) { toast('Pipeline vacio - nada que ejecutar'); return; }
+    const autoName = 'Pipeline_' + new Date().toISOString().slice(0,10).replace(/-/g,'');
+    try {
+      const r = await fetch(API+'/api/pipelines', {
+        method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+        body: JSON.stringify({name: autoName, description:'Auto-guardado', config:{nodes,edges}})
+      });
+      const data = await r.json();
+      currentPipeline = data.id;
+      toast('Pipeline auto-guardado: '+autoName);
+      loadPipelines();
+    } catch(e) {
+      toast('Error auto-guardando: '+e.message, 'error');
+      return;
+    }
+  }
+
+  document.getElementById('execModal').classList.add('open');
+  const logs = document.getElementById('execLogs');
+  logs.innerHTML = '<div class="log-line info">[INFO] Iniciando ejecucion...</div>';
+
+  // Recolectar datos de cada Writer y enviar al backend para escritura REAL
+  const writers = nodes.filter(n => n.type === 'writer');
+
+  for(const w of writers) {
+    const fmt = w.params.format || 'geojson';
+    const path = w.params.path || 'output.'+fmt;
+    const outputData = collectUpstreamData(w.id);
+
+    if(outputData.length > 0) {
+      logs.innerHTML += '<div class="log-line info">[INFO] Writer '+w.subtype+': '+outputData.length+' registros -> '+path+'</div>';
+      try {
+        const wr = await fetch(API+'/api/write', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json','Authorization':'Bearer '+token},
+          body: JSON.stringify({path: path, format: fmt, data: outputData})
+        });
+        const result = await wr.json();
+        if(result.success) {
+          logs.innerHTML += '<div class="log-line ok">[OK] Archivo escrito: '+result.path+' ('+result.records+' registros)</div>';
+        } else {
+          logs.innerHTML += '<div class="log-line" style="color:#ef4444">[ERROR] Fallo escritura: '+path+'</div>';
+        }
+      } catch(e) {
+        logs.innerHTML += '<div class="log-line" style="color:#ef4444">[ERROR] '+e.message+'</div>';
+      }
+    } else {
+      logs.innerHTML += '<div class="log-line warn">[WARN] Writer '+w.subtype+': sin datos de entrada</div>';
+    }
+  }
+
+  try {
+    const r = await fetch(API+'/api/pipelines/'+currentPipeline+'/execute', {
+      method:'POST', headers:{'Authorization':'Bearer '+token}
+    });
+    const data = await r.json();
+    logs.innerHTML += '<div class="log-line ok">[OK] Ejecucion: '+data.execution_id+'</div>';
+    logs.innerHTML += '<div class="log-line ok">[OK] Ejecucion completada</div>';
+  } catch(e) { 
+    logs.innerHTML += '<div class="log-line" style="color:#ef4444">[ERROR] '+e.message+'</div>'; 
+  }
+}
+
+// Recolecta datos recorriendo la cadena de nodos hacia arriba
+function collectUpstreamData(nodeId) {
+  const incoming = edges.filter(e => e.to === nodeId);
+  if(incoming.length === 0) return [];
+
+  const upstream = nodes.find(n => n.id === incoming[0].from);
+  if(!upstream) return [];
+
+  if(upstream.type === 'reader') {
+    return upstream.previewData || [];
+  }
+
+  if(upstream.type === 'transform') {
+    const parentData = collectUpstreamData(upstream.id);
+    if(upstream.subtype === 'Renamer' && upstream.mappings) {
+      return parentData.map(row => {
+        const newRow = {};
+        Object.keys(row).forEach(k => {
+          const newKey = upstream.mappings[k] || k;
+          newRow[newKey] = row[k];
+        });
+        return newRow;
+      });
+    }
+    return parentData;
+  }
+
+  return upstream.previewData || [];
+}
+
+function closeModal() { document.getElementById('execModal').classList.remove('open'); }
+
+// ===================== MAP =====================
+function toggleMap() {
+  const panel = document.getElementById('mapPanel');
+  panel.classList.toggle('open');
+  if(panel.classList.contains('open') && !mapInstance) {
+    setTimeout(() => {
+      mapInstance = new maplibregl.Map({
+        container: 'mapContainer',
+        style: 'https://demotiles.maplibre.org/style.json',
+        center: [-70.65, -33.45],
+        zoom: 10
+      });
+      mapInstance.addControl(new maplibregl.NavigationControl());
+      mapInstance.on('load', () => {
+        mapInstance.addSource('red', {
+          type: 'geojson',
+          data: { type:'FeatureCollection', features:[
+            {type:'Feature', geometry:{type:'Point',coordinates:[-70.65,-33.45]}, properties:{name:'Subestacion Central'}},
+            {type:'Feature', geometry:{type:'Point',coordinates:[-70.63,-33.44]}, properties:{name:'Poste 1024'}},
+            {type:'Feature', geometry:{type:'Point',coordinates:[-70.67,-33.46]}, properties:{name:'Poste 1025'}},
+            {type:'Feature', geometry:{type:'LineString',coordinates:[[-70.65,-33.45],[-70.63,-33.44],[-70.67,-33.46]]}, properties:{name:'Tramo A-B'}}
+          ]}
+        });
+        mapInstance.addLayer({id:'red-points',type:'circle',source:'red',filter:['==','$type','Point'],paint:{'circle-radius':8,'circle-color':'#3b82f6','circle-stroke-width':2,'circle-stroke-color':'#fff'}});
+        mapInstance.addLayer({id:'red-lines',type:'line',source:'red',filter:['==','$type','LineString'],paint:{'line-color':'#10b981','line-width':3}});
+      });
+    }, 200);
+  }
+}
+
+function toast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = type==='error'?'#ef4444':'var(--accent)';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>

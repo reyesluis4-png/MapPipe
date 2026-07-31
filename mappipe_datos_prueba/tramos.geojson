@@ -1,0 +1,182 @@
+{
+  "type": "FeatureCollection",
+  "name": "tramos_red_electrica",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id_tramo": "TRAMO-A1",
+        "tension_kv": 12.5,
+        "material": "Cable ACSR",
+        "seccion_mm2": 120,
+        "longitud_m": 245
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.6693,
+            -33.4489
+          ],
+          [
+            -70.6685,
+            -33.4495
+          ],
+          [
+            -70.6678,
+            -33.4501
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id_tramo": "TRAMO-A2",
+        "tension_kv": 12.5,
+        "material": "Cable ACSR",
+        "seccion_mm2": 120,
+        "longitud_m": 180
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.6678,
+            -33.4501
+          ],
+          [
+            -70.667,
+            -33.4508
+          ],
+          [
+            -70.6662,
+            -33.4515
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id_tramo": "TRAMO-A3",
+        "tension_kv": 23.0,
+        "material": "Cable AAAC",
+        "seccion_mm2": 185,
+        "longitud_m": 320
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.6662,
+            -33.4515
+          ],
+          [
+            -70.6655,
+            -33.452
+          ],
+          [
+            -70.6648,
+            -33.4528
+          ],
+          [
+            -70.664,
+            -33.4535
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id_tramo": "TRAMO-B1",
+        "tension_kv": 12.5,
+        "material": "Cable ACSR",
+        "seccion_mm2": 95,
+        "longitud_m": 210
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.664,
+            -33.4535
+          ],
+          [
+            -70.6633,
+            -33.4542
+          ],
+          [
+            -70.6625,
+            -33.4548
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id_tramo": "TRAMO-B2",
+        "tension_kv": 23.0,
+        "material": "Cable AAAC",
+        "seccion_mm2": 185,
+        "longitud_m": 290
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.6625,
+            -33.4548
+          ],
+          [
+            -70.6618,
+            -33.4555
+          ],
+          [
+            -70.661,
+            -33.4562
+          ],
+          [
+            -70.6603,
+            -33.4568
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id_tramo": "TRAMO-B3",
+        "tension_kv": 12.5,
+        "material": "Cable ACSR",
+        "seccion_mm2": 120,
+        "longitud_m": 195
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -70.6603,
+            -33.4568
+          ],
+          [
+            -70.6595,
+            -33.4575
+          ],
+          [
+            -70.6588,
+            -33.4582
+          ]
+        ]
+      }
+    }
+  ]
+}

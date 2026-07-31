@@ -1,0 +1,16 @@
+id_poste,lat,lon,tipo,material,altura_m,tension_kv,fecha_instalacion
+POST-001,-33.4489,-70.6693,Poste de Concreto,Hormigon,12,12.5,2020-03-15
+POST-002,-33.4495,-70.6685,Poste de Concreto,Hormigon,12,12.5,2020-03-15
+POST-003,-33.4501,-70.6678,Poste de Concreto,Hormigon,12,12.5,2020-03-15
+POST-004,-33.4508,-70.6670,Poste de Madera,Madera tratada,10,12.5,2019-11-20
+POST-005,-33.4515,-70.6662,Poste de Concreto,Hormigon,12,12.5,2020-03-15
+POST-006,-33.4520,-70.6655,Poste Metalico,Acero galvanizado,15,23.0,2021-06-10
+POST-007,-33.4528,-70.6648,Poste de Concreto,Hormigon,12,12.5,2020-03-15
+POST-008,-33.4535,-70.6640,Poste de Madera,Madera tratada,10,12.5,2019-11-20
+POST-009,-33.4542,-70.6633,Poste de Concreto,Hormigon,12,12.5,2020-03-15
+POST-010,-33.4548,-70.6625,Poste Metalico,Acero galvanizado,15,23.0,2021-06-10
+POST-011,-33.4555,-70.6618,Poste de Concreto,Hormigon,12,12.5,2020-03-15
+POST-012,-33.4562,-70.6610,Poste de Concreto,Hormigon,12,12.5,2020-03-15
+POST-013,-33.4568,-70.6603,Poste de Madera,Madera tratada,10,12.5,2019-11-20
+POST-014,-33.4575,-70.6595,Poste Metalico,Acero galvanizado,15,23.0,2021-06-10
+POST-015,-33.4582,-70.6588,Poste de Concreto,Hormigon,12,12.5,2020-03-15

@@ -265,9 +265,9 @@ copies or substantial portions of the Software.
 
 ## 💬 Comunidad
 
-- 🐛 **Reportar bugs**: [Issues](https://github.com/tuusuario/mappipe/issues)
-- 💡 **Sugerencias**: [Discussions](https://github.com/tuusuario/mappipe/discussions)
-- 📧 **Contacto**: tuemail@ejemplo.com
+- 🐛 **Reportar bugs**: [Issues](https://github.com/reyesluis4-png/mappipe/issues)
+- 💡 **Sugerencias**: [Discussions](https://github.com/reyesluis4-png/mappipe/discussions)
+- 📧 **Contacto**: reyes.luis4@gmail.com
 
 ---
 

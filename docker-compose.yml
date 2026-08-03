@@ -1,0 +1,44 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - MAPPIPE_DEBUG=false
+    volumes:
+      - ./data:/app/data
+      - ./web:/app/web
+    depends_on:
+      - db
+      - redis
+    command: python run.py
+
+  db:
+    image: postgis/postgis:15-3.3
+    environment:
+      POSTGRES_USER: mappipe
+      POSTGRES_PASSWORD: mappipe
+      POSTGRES_DB: mappipe
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  worker:
+    build: .
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+    depends_on:
+      - redis
+      - db
+    command: celery -A mappipe.worker worker --loglevel=info
+
+volumes:
+  pgdata:

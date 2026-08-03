@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0a1628"/>
+      <stop offset="50%" style="stop-color:#0f1f3a"/>
+      <stop offset="100%" style="stop-color:#0a2a4a"/>
+    </linearGradient>
+    <filter id="glowBlue" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glowPink" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glowGreen" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <linearGradient id="circleBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a3a5c"/>
+      <stop offset="100%" style="stop-color:#0d1f33"/>
+    </linearGradient>
+    <linearGradient id="circlePink" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#3a1a5c"/>
+      <stop offset="100%" style="stop-color:#1d0f33"/>
+    </linearGradient>
+    <linearGradient id="circleGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a5c3a"/>
+      <stop offset="100%" style="stop-color:#0d331f"/>
+    </linearGradient>
+    <linearGradient id="ringBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4a9eff"/>
+      <stop offset="100%" style="stop-color:#1a6fd4"/>
+    </linearGradient>
+    <linearGradient id="ringPink" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ff4aff"/>
+      <stop offset="100%" style="stop-color:#d41a9e"/>
+    </linearGradient>
+    <linearGradient id="ringGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4aff4a"/>
+      <stop offset="100%" style="stop-color:#1ad41a"/>
+    </linearGradient>
+    <linearGradient id="lineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#4a9eff"/>
+      <stop offset="50%" style="stop-color:#22c55e"/>
+      <stop offset="100%" style="stop-color:#4aff4a"/>
+    </linearGradient>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 L2,5 Z" fill="#4a9eff"/>
+    </marker>
+    <marker id="arrowPink" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 L2,5 Z" fill="#ff4aff"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="320" fill="url(#bgGrad)"/>
+
+  <g stroke="#1a3a5c" stroke-width="0.6" opacity="0.25">
+    <path d="M0 40 h1280 M0 80 h1280 M0 120 h1280 M0 160 h1280 M0 200 h1280 M0 240 h1280 M0 280 h1280"/>
+    <path d="M80 0 v320 M160 0 v320 M240 0 v320 M320 0 v320 M400 0 v320 M480 0 v320 M560 0 v320 M640 0 v320 M720 0 v320 M800 0 v320 M880 0 v320 M960 0 v320 M1040 0 v320 M1120 0 v320 M1200 0 v320"/>
+  </g>
+
+  <g opacity="0.04" stroke="#fff" stroke-width="1" fill="none">
+    <polygon points="720,100 780,160 720,220 660,160"/>
+    <polygon points="720,120 760,160 720,200 680,160"/>
+  </g>
+
+  <!-- LEFT CIRCLE: BASE / LEER — movido a x=140 -->
+  <g transform="translate(140, 160)">
+    <circle cx="0" cy="0" r="85" fill="none" stroke="url(#ringBlue)" stroke-width="4" filter="url(#glowBlue)" opacity="0.9"/>
+    <circle cx="0" cy="0" r="75" fill="url(#circleBlue)" stroke="#2a5a8c" stroke-width="1.5"/>
+    <circle cx="0" cy="0" r="65" fill="none" stroke="#4a9eff" stroke-width="1" stroke-dasharray="4 4" opacity="0.4"/>
+    <g transform="translate(-22, -18)" fill="none" stroke="#8ec5ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0,8 L0,0 L12,0 L16,4 L36,4 L36,28 L0,28 Z" fill="rgba(74,158,255,0.08)"/>
+      <path d="M2,12 L2,8 L14,8 L18,12 L34,12 L34,30 L2,30 Z" fill="rgba(74,158,255,0.12)"/>
+      <path d="M6,16 h8 M6,20 h12 M6,24 h10" stroke-width="1.5" opacity="0.6"/>
+    </g>
+    <text x="0" y="40" text-anchor="middle" fill="#8ec5ff" font-size="17" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" letter-spacing="2">BASE</text>
+    <text x="0" y="56" text-anchor="middle" fill="#5a8ec5" font-size="8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" letter-spacing="1">foundation</text>
+    <!-- LEER: 28 → 22 (-20%) -->
+    <text x="0" y="82" text-anchor="middle" fill="#4a9eff" font-size="22" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" letter-spacing="3">LEER</text>
+  </g>
+
+  <!-- Arrow BASE → BUILD: ajustada a nuevas posiciones -->
+  <path d="M225 160 L310 160" stroke="#4a9eff" stroke-width="3" fill="none" marker-end="url(#arrowBlue)" opacity="0.8"/>
+
+  <!-- CENTER-LEFT CIRCLE: BUILD / PROCESAR — movido a x=400 -->
+  <g transform="translate(400, 160)">
+    <circle cx="0" cy="0" r="85" fill="none" stroke="url(#ringPink)" stroke-width="4" filter="url(#glowPink)" opacity="0.9"/>
+    <circle cx="0" cy="0" r="75" fill="url(#circlePink)" stroke="#8c2a8c" stroke-width="1.5"/>
+    <circle cx="0" cy="0" r="65" fill="none" stroke="#ff4aff" stroke-width="1" stroke-dasharray="4 4" opacity="0.4"/>
+    <g transform="translate(0, -8)" fill="none" stroke="#ff8eff" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="0" cy="0" r="22" opacity="0.3"/>
+      <path d="M-22,0 L22,0 M0,-22 L0,22 M-15,-15 L15,15 M-15,15 L15,-15" opacity="0.5"/>
+      <circle cx="0" cy="0" r="14" opacity="0.4"/>
+      <circle cx="0" cy="0" r="6" opacity="0.6"/>
+      <circle cx="0" cy="-22" r="2" fill="#ff4aff" stroke="none"/>
+      <circle cx="0" cy="22" r="2" fill="#ff4aff" stroke="none"/>
+      <circle cx="-22" cy="0" r="2" fill="#ff4aff" stroke="none"/>
+      <circle cx="22" cy="0" r="2" fill="#ff4aff" stroke="none"/>
+    </g>
+    <text x="0" y="40" text-anchor="middle" fill="#ff8eff" font-size="17" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" letter-spacing="2">BUILD</text>
+    <text x="0" y="56" text-anchor="middle" fill="#c55a9e" font-size="8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" letter-spacing="1">structure</text>
+    <!-- PROCESAR: 28 → 22 (-20%) -->
+    <text x="0" y="82" text-anchor="middle" fill="#ff4aff" font-size="22" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" letter-spacing="3">PROCESAR</text>
+  </g>
+
+  <!-- Arrow BUILD → center: ajustada -->
+  <path d="M485 160 L530 160" stroke="#ff4aff" stroke-width="3" fill="none" marker-end="url(#arrowPink)" opacity="0.8"/>
+
+  <!-- RIGHT CIRCLE: DEPLOY / GUARDAR — movido a x=1130 -->
+  <g transform="translate(1130, 160)">
+    <circle cx="0" cy="0" r="85" fill="none" stroke="url(#ringGreen)" stroke-width="4" filter="url(#glowGreen)" opacity="0.9"/>
+    <circle cx="0" cy="0" r="75" fill="url(#circleGreen)" stroke="#2a8c2a" stroke-width="1.5"/>
+    <circle cx="0" cy="0" r="65" fill="none" stroke="#4aff4a" stroke-width="1" stroke-dasharray="4 4" opacity="0.4"/>
+    <g transform="translate(0, -8)" fill="none" stroke="#8eff8e" stroke-width="1.5" stroke-linecap="round">
+      <circle cx="-8" cy="-5" r="16" opacity="0.6"/>
+      <path d="M-8,-21 L-8,11 M-24,-5 L8,-5" opacity="0.4"/>
+      <path d="M-20,-13 Q-8,-5 -20,3" opacity="0.4"/>
+      <path d="M4,-13 Q-8,-5 4,3" opacity="0.4"/>
+      <rect x="8" y="-12" width="14" height="10" rx="1" fill="rgba(74,255,74,0.08)"/>
+      <rect x="8" y="-12" width="14" height="10" rx="1"/>
+      <path d="M10,-9 h4 M10,-6 h6" stroke-width="1" opacity="0.6"/>
+      <rect x="8" y="0" width="14" height="10" rx="1" fill="rgba(74,255,74,0.08)"/>
+      <rect x="8" y="0" width="14" height="10" rx="1"/>
+      <path d="M10,3 h4 M10,6 h6" stroke-width="1" opacity="0.6"/>
+    </g>
+    <text x="0" y="40" text-anchor="middle" fill="#8eff8e" font-size="17" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" letter-spacing="2">DEPLOY</text>
+    <text x="0" y="56" text-anchor="middle" fill="#5ac55a" font-size="8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" letter-spacing="1">final</text>
+    <!-- GUARDAR: 28 → 22 (-20%) -->
+    <text x="0" y="82" text-anchor="middle" fill="#4aff4a" font-size="22" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" letter-spacing="3">GUARDAR</text>
+  </g>
+
+  <!-- CENTER TEXT — x=760 -->
+  <text x="760" y="125" text-anchor="middle" fill="#f8fafc" font-size="78" font-weight="800" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" letter-spacing="-2">MapPipe</text>
+  <text x="760" y="165" text-anchor="middle" fill="#cbd5e1" font-size="22" font-weight="400" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" letter-spacing="6">ETL ESPACIAL OPEN SOURCE</text>
+  <line x1="560" y1="185" x2="960" y2="185" stroke="url(#lineGrad)" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+  <text x="760" y="215" text-anchor="middle" fill="#94a3b8" font-size="14" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">Establece una base sólida para tus datos geoespaciales.</text>
+  <text x="760" y="235" text-anchor="middle" fill="#94a3b8" font-size="14" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">Transforma y estructura con tecnología open source sin licencias propietarias.</text>
+  <line x1="560" y1="255" x2="960" y2="255" stroke="url(#lineGrad)" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+  <rect x="710" y="270" width="100" height="28" rx="14" fill="rgba(74,158,255,0.12)" stroke="#4a9eff" stroke-width="1.5"/>
+  <text x="760" y="288" text-anchor="middle" fill="#4a9eff" font-size="13" font-weight="600" font-family="monospace" letter-spacing="1">v2.2.0</text>
+
+  <g transform="translate(1230, 280)" fill="#e2e8f0" opacity="0.6">
+    <path d="M0,-12 L2,-2 L12,0 L2,2 L0,12 L-2,2 L-12,0 L-2,-2 Z"/>
+  </g>
+</svg>

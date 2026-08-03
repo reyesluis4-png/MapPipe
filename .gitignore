@@ -20,11 +20,19 @@ wheels/
 .installed.cfg
 *.egg
 
+<<<<<<< HEAD
 # Virtual environments
 venv/
 ENV/
 env/
 .venv/
+=======
+# Virtualenv
+venv/
+ENV/
+env/
+.venv
+>>>>>>> 923915e (feat: release MapPipe v2.1.0)
 
 # IDEs
 .vscode/
@@ -33,6 +41,7 @@ env/
 *.swo
 *~
 
+<<<<<<< HEAD
 # OS
 .DS_Store
 Thumbs.db
@@ -58,3 +67,30 @@ npm-debug.log*
 htmlcov/
 .coverage
 .coverage.*
+=======
+# Tests / Coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Data
+*.tif
+*.tiff
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.geojson
+*.gpkg
+*.sqlite
+*.db
+/data/
+
+# Docker
+.dockerignore
+
+# OS
+.DS_Store
+Thumbs.db
+>>>>>>> 923915e (feat: release MapPipe v2.1.0)

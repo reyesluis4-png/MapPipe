@@ -1,0 +1,113 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Necesario para changelog completo
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run tests
+        run: pytest tests/ -v
+
+      - name: Build package
+        run: |
+          pip install build
+          python -m build
+
+      - name: Generate Release Notes
+        id: changelog
+        run: |
+          # Extraer versión del tag
+          VERSION=${GITHUB_REF#refs/tags/v}
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+          # Generar notas basadas en Conventional Commits
+          echo "## 🚀 Cambios en esta versión" > RELEASE_NOTES.md
+          echo "" >> RELEASE_NOTES.md
+
+          # Features
+          echo "### ✨ Nuevas funcionalidades" >> RELEASE_NOTES.md
+          git log --pretty=format:"- %s (%h)" $(git describe --tags --abbrev=0 HEAD^)..HEAD | grep "^feat" >> RELEASE_NOTES.md || echo "- Sin nuevas funcionalidades" >> RELEASE_NOTES.md
+          echo "" >> RELEASE_NOTES.md
+
+          # Fixes
+          echo "### 🐛 Correcciones" >> RELEASE_NOTES.md
+          git log --pretty=format:"- %s (%h)" $(git describe --tags --abbrev=0 HEAD^)..HEAD | grep "^fix" >> RELEASE_NOTES.md || echo "- Sin correcciones" >> RELEASE_NOTES.md
+          echo "" >> RELEASE_NOTES.md
+
+          # Docs
+          echo "### 📚 Documentación" >> RELEASE_NOTES.md
+          git log --pretty=format:"- %s (%h)" $(git describe --tags --abbrev=0 HEAD^)..HEAD | grep "^docs" >> RELEASE_NOTES.md || echo "- Sin cambios de documentación" >> RELEASE_NOTES.md
+          echo "" >> RELEASE_NOTES.md
+
+          # Refactor
+          echo "### 🔧 Refactorización" >> RELEASE_NOTES.md
+          git log --pretty=format:"- %s (%h)" $(git describe --tags --abbrev=0 HEAD^)..HEAD | grep "^refactor" >> RELEASE_NOTES.md || echo "- Sin refactorizaciones" >> RELEASE_NOTES.md
+          echo "" >> RELEASE_NOTES.md
+
+          # Tests
+          echo "### 🧪 Tests" >> RELEASE_NOTES.md
+          git log --pretty=format:"- %s (%h)" $(git describe --tags --abbrev=0 HEAD^)..HEAD | grep "^test" >> RELEASE_NOTES.md || echo "- Sin cambios en tests" >> RELEASE_NOTES.md
+          echo "" >> RELEASE_NOTES.md
+
+          # Chores
+          echo "### 🏗️ Mantenimiento" >> RELEASE_NOTES.md
+          git log --pretty=format:"- %s (%h)" $(git describe --tags --abbrev=0 HEAD^)..HEAD | grep "^chore" >> RELEASE_NOTES.md || echo "- Sin tareas de mantenimiento" >> RELEASE_NOTES.md
+          echo "" >> RELEASE_NOTES.md
+
+          # Full changelog link
+          echo "---" >> RELEASE_NOTES.md
+          echo "" >> RELEASE_NOTES.md
+          echo "📋 [Ver changelog completo](CHANGELOG.md)" >> RELEASE_NOTES.md
+          echo "" >> RELEASE_NOTES.md
+          echo "🐳 [Docker image: "ghcr.io/${{ github.repository }}:$VERSION"](https://github.com/${{ github.repository }}/pkgs/container/mappipe)" >> RELEASE_NOTES.md
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: RELEASE_NOTES.md
+          files: |
+            dist/*.whl
+            dist/*.tar.gz
+          draft: false
+          prerelease: ${{ contains(github.ref, 'alpha') || contains(github.ref, 'beta') || contains(github.ref, 'rc') }}
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ steps.changelog.outputs.version }}
+            ghcr.io/${{ github.repository }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+        env:
+          DOCKER_USERNAME: ${{ github.actor }}
+          DOCKER_PASSWORD: ${{ secrets.GITHUB_TOKEN }}

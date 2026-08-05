@@ -27,10 +27,40 @@ document.getElementById('canvas').addEventListener('drop', e => {
 
 function addNode(name, x, y) {
   const id = `node-${nextId++}`;
-  const node = { id, name, x, y, params: {} };
+  const node = { id, name, x, y, params: {}, schema: null };
   nodes.push(node);
   renderNode(node);
   selectNode(node);
+}
+
+/**
+ * Carga el esquema de un archivo para un nodo reader
+ * @param {Object} node - Nodo al que cargar el esquema
+ * @param {File} file - Archivo del cual extraer el esquema
+ */
+async function loadNodeSchema(node, file) {
+  try {
+    const schema = await window.MapPipeAPI.inspectSchema(file);
+    
+    if (schema.error) {
+      showToast(`Error al leer esquema: ${schema.error}`);
+      return false;
+    }
+    
+    // Guardar esquema en el nodo
+    node.schema = schema;
+    
+    // Re-renderizar el nodo con los campos
+    const g = document.getElementById(node.id);
+    if (g) g.remove();
+    renderNode(node);
+    
+    showToast(`Esquema cargado: ${schema.fields.length} campos encontrados`);
+    return true;
+  } catch (e) {
+    showToast(`Error: ${e.message}`);
+    return false;
+  }
 }
 
 function renderNode(node) {
@@ -40,10 +70,19 @@ function renderNode(node) {
   g.setAttribute('class', 'pipeline-node');
   g.style.cursor = 'move';
 
-  // Rectángulo
+  // Determinar si es un nodo reader con esquema
+  const isReader = node.name.toLowerCase().includes('read') || node.name.toLowerCase().includes('reader');
+  const fields = node.schema?.fields || [];
+  
+  // Calcular altura basada en número de campos (para readers)
+  const baseHeight = 56;
+  const fieldHeight = fields.length > 0 ? Math.min(fields.length * 24, 200) : 0;
+  const totalHeight = baseHeight + fieldHeight;
+
+  // Rectángulo principal
   const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
   rect.setAttribute('width', '180');
-  rect.setAttribute('height', '56');
+  rect.setAttribute('height', totalHeight);
   rect.setAttribute('rx', '10');
   rect.setAttribute('fill', '#1e293b');
   rect.setAttribute('stroke', '#475569');
@@ -71,25 +110,72 @@ function renderNode(node) {
   sub.textContent = node.id;
   g.appendChild(sub);
 
-  // Puerto de entrada (izquierda)
+  // Puerto de entrada (izquierda) - siempre en el centro vertical del nodo
+  const inPortY = totalHeight / 2;
   const inPort = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
   inPort.setAttribute('cx', '0');
-  inPort.setAttribute('cy', '28');
+  inPort.setAttribute('cy', inPortY);
   inPort.setAttribute('r', '6');
   inPort.setAttribute('fill', '#3b82f6');
   inPort.setAttribute('class', 'port port-in');
   inPort.setAttribute('title', 'Puerto de entrada');
   g.appendChild(inPort);
 
-  // Puerto de salida (derecha)
-  const outPort = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-  outPort.setAttribute('cx', '180');
-  outPort.setAttribute('cy', '28');
-  outPort.setAttribute('r', '6');
-  outPort.setAttribute('fill', '#22c55e');
-  outPort.setAttribute('class', 'port port-out');
-  outPort.setAttribute('title', 'Puerto de salida — click para conectar');
-  g.appendChild(outPort);
+  // Puerto de salida principal (derecha) - solo si no hay campos o es procesador
+  if (!isReader || fields.length === 0) {
+    const outPort = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    outPort.setAttribute('cx', '180');
+    outPort.setAttribute('cy', inPortY);
+    outPort.setAttribute('r', '6');
+    outPort.setAttribute('fill', '#22c55e');
+    outPort.setAttribute('class', 'port port-out');
+    outPort.setAttribute('title', 'Puerto de salida — click para conectar');
+    
+    outPort.addEventListener('click', e => {
+      e.stopPropagation();
+      enterConnectMode(node);
+    });
+    
+    g.appendChild(outPort);
+  }
+
+  // Puertos de salida por campo (para readers con esquema)
+  if (isReader && fields.length > 0) {
+    const fieldStartY = 56;
+    const fieldSpacing = 24;
+    
+    fields.forEach((field, index) => {
+      const portY = fieldStartY + (index * fieldSpacing);
+      
+      // Puerto individual para cada campo
+      const fieldPort = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      fieldPort.setAttribute('cx', '180');
+      fieldPort.setAttribute('cy', portY);
+      fieldPort.setAttribute('r', '5');
+      fieldPort.setAttribute('fill', '#10b981');
+      fieldPort.setAttribute('class', 'port port-field');
+      fieldPort.setAttribute('data-field', field.name);
+      fieldPort.setAttribute('data-type', field.type);
+      fieldPort.setAttribute('title', `Campo: ${field.name} (${field.type})`);
+      
+      fieldPort.addEventListener('click', e => {
+        e.stopPropagation();
+        enterConnectMode(node, field.name);
+      });
+      
+      g.appendChild(fieldPort);
+      
+      // Etiqueta del campo
+      const fieldLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      fieldLabel.setAttribute('x', '165');
+      fieldLabel.setAttribute('y', portY + 4);
+      fieldLabel.setAttribute('text-anchor', 'end');
+      fieldLabel.setAttribute('fill', '#cbd5e1');
+      fieldLabel.setAttribute('font-size', '8');
+      fieldLabel.textContent = field.name.substring(0, 15);
+      g.appendChild(fieldLabel);
+    });
+  }
 
   // Eventos
   g.addEventListener('mousedown', e => {
@@ -99,7 +185,7 @@ function renderNode(node) {
     e.stopPropagation();
     if (connectSource && connectSource.id !== node.id) {
       // Modo conexión: click en destino
-      addEdge(connectSource.id, node.id);
+      addEdge(connectSource.id, node.id, connectSource.field);
       exitConnectMode();
     } else {
       selectNode(node);
@@ -109,12 +195,6 @@ function renderNode(node) {
     e.preventDefault();
     e.stopPropagation();
     showContextMenu(e, node);
-  });
-
-  // Click en puerto de salida para iniciar conexión
-  outPort.addEventListener('click', e => {
-    e.stopPropagation();
-    enterConnectMode(node);
   });
 
   nodesGroup.appendChild(g);
@@ -159,12 +239,12 @@ function selectNode(node) {
 }
 
 // ── Conexiones (edges) ─────────────────────────────────────
-function addEdge(fromId, toId) {
+function addEdge(fromId, toId, field = null) {
   // Evitar duplicados y auto-conexiones
   if (fromId === toId) return;
-  const exists = edges.some(e => e.from === fromId && e.to === toId);
+  const exists = edges.some(e => e.from === fromId && e.to === toId && e.field === field);
   if (exists) return;
-  edges.push({ from: fromId, to: toId });
+  edges.push({ from: fromId, to: toId, field: field });
   renderEdges();
 }
 
@@ -199,15 +279,15 @@ function renderEdges() {
 }
 
 // ── Modo conexión ──────────────────────────────────────────
-function enterConnectMode(sourceNode) {
-  connectSource = sourceNode;
+function enterConnectMode(sourceNode, field = null) {
+  connectSource = { ...sourceNode, field: field };
   document.body.classList.add('connect-mode');
-  document.querySelectorAll('.port-out').forEach(p => {
-    if (p.parentElement.id === sourceNode.id) {
-      p.setAttribute('fill', '#f59e0b'); // naranja = origen activo
-    }
-  });
-  showToast(`Modo conexión: selecciona el nodo destino para "${sourceNode.name}"`);
+  
+  const message = field 
+    ? `Modo conexión: selecciona el nodo destino para el campo "${field}" de "${sourceNode.name}"`
+    : `Modo conexión: selecciona el nodo destino para "${sourceNode.name}"`;
+  
+  showToast(message);
 }
 
 function exitConnectMode() {

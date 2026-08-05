@@ -16,9 +16,41 @@ const TRANSFORMER_SCHEMAS = {
   "Read Shapefile": {
     category: "reader",
     fields: [
-      { key: "path", label: "📁 Archivo .shp", type: "file", accept: ".shp", placeholder: "/data/input.shp" },
+      { key: "path", label: "📁 Archivo .shp", type: "file", accept: ".shp,.shx,.dbf,.prj", placeholder: "/data/input.shp", multiple: true },
       { key: "encoding", label: "Codificación", type: "select", options: ["UTF-8", "LATIN1", "CP1252"], default: "UTF-8" },
-    ]
+    ],
+    onFileChange: async (node, file) => {
+      await loadNodeSchema(node, file);
+    }
+  },
+  "Read GeoJSON": {
+    category: "reader",
+    fields: [
+      { key: "path", label: "📁 Archivo .geojson", type: "file", accept: ".geojson,.json", placeholder: "/data/input.geojson" },
+    ],
+    onFileChange: async (node, file) => {
+      await loadNodeSchema(node, file);
+    }
+  },
+  "Read CSV": {
+    category: "reader",
+    fields: [
+      { key: "path", label: "📁 Archivo .csv", type: "file", accept: ".csv", placeholder: "/data/input.csv" },
+      { key: "delimiter", label: "Delimitador", type: "select", options: [",", ";", "|", "\\t"], default: "," },
+    ],
+    onFileChange: async (node, file) => {
+      await loadNodeSchema(node, file);
+    }
+  },
+  "Read Excel": {
+    category: "reader",
+    fields: [
+      { key: "path", label: "📁 Archivo Excel", type: "file", accept: ".xlsx,.xls", placeholder: "/data/input.xlsx" },
+      { key: "sheet", label: "Hoja", type: "text", placeholder: "Sheet1" },
+    ],
+    onFileChange: async (node, file) => {
+      await loadNodeSchema(node, file);
+    }
   },
 
   // ── Writers ─────────────────────────────────────────────
@@ -181,12 +213,21 @@ function renderProperties(node) {
     });
   });
   panel.querySelectorAll('input[type="file"]').forEach(input => {
-    input.addEventListener('change', e => {
+    input.addEventListener('change', async e => {
       const file = e.target.files[0];
       if (file) {
         const textInput = document.getElementById(e.target.dataset.textid);
         if (textInput) textInput.value = `/data/uploads/${file.name}`;
         showToast(`Archivo seleccionado: ${file.name}`);
+        
+        // Ejecutar callback onFileChange si existe en el schema
+        if (schema.onFileChange) {
+          try {
+            await schema.onFileChange(node, file);
+          } catch (err) {
+            console.error('Error en onFileChange:', err);
+          }
+        }
       }
     });
   });

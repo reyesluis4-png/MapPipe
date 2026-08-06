@@ -31,13 +31,15 @@ const TRANSFORMER_CATEGORIES = [
     label: 'Vector',
     icon: '📍',
     items: [
-      { name: 'Read Shapefile', desc: 'Lee archivos .shp', icon: '📁', iconClass: 'icon-reader', soon: true },
-      { name: 'Write Shapefile', desc: 'Escribe archivos .shp', icon: '💾', iconClass: 'icon-writer', soon: true },
-      { name: 'Buffer', desc: 'Zona de influencia', icon: '⭕', iconClass: 'icon-processor', soon: true },
-      { name: 'Intersect', desc: 'Intersección espacial', icon: '🔷', iconClass: 'icon-processor', soon: true },
-      { name: 'Union', desc: 'Unión de geometrías', icon: '🔳', iconClass: 'icon-processor', soon: true },
-      { name: 'Dissolve', desc: 'Disolver atributos', icon: '🧊', iconClass: 'icon-processor', soon: true },
-      { name: 'Spatial Join', desc: 'Join espacial', icon: '🔗', iconClass: 'icon-processor', soon: true },
+      { name: 'Read Shapefile', desc: 'Lee archivos .shp', icon: '📁', iconClass: 'icon-reader' },
+      { name: 'Read GeoJSON', desc: 'Lee archivos .geojson', icon: '📁', iconClass: 'icon-reader' },
+      { name: 'Read CSV', desc: 'Lee archivos .csv', icon: '📁', iconClass: 'icon-reader' },
+      { name: 'Write Shapefile', desc: 'Escribe archivos .shp', icon: '💾', iconClass: 'icon-writer' },
+      { name: 'Buffer', desc: 'Zona de influencia', icon: '⭕', iconClass: 'icon-processor' },
+      { name: 'Intersect', desc: 'Intersección espacial', icon: '🔷', iconClass: 'icon-processor' },
+      { name: 'Union', desc: 'Unión de geometrías', icon: '🔳', iconClass: 'icon-processor' },
+      { name: 'Dissolve', desc: 'Disolver atributos', icon: '🧊', iconClass: 'icon-processor' },
+      { name: 'Spatial Join', desc: 'Join espacial', icon: '🔗', iconClass: 'icon-processor' },
     ]
   },
   {
